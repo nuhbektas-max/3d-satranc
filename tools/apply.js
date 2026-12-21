@@ -6,6 +6,7 @@ const rep = (a, b, label) => {
   if (n !== 1) throw new Error(`${label}: ${n} eşleşme (1 bekleniyordu)`);
   s = s.replace(a, () => b);
 };
+const min2 = f => fs.readFileSync(__dirname + '/' + f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*/g, '\n');
 const min = f => fs.readFileSync(__dirname + '/' + f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\n\s*/g, '');
 
 // 1) Taş alma animasyonu -> düello
@@ -43,5 +44,15 @@ rep('u=new E2({color:new J(`#7C1F26`),roughness:.78,metalness:.04,side:2})',
 rep('te.shadow.mapSize.set(1024,1024)', 'te.shadow.mapSize.set(s?1024:2048,s?1024:2048),te.shadow.radius=3', 'gölge');
 rep('c.environmentIntensity=.48', 'c.environmentIntensity=.85', 'yansıma');
 
+
+// 6) Klasik Staunton takımı (varsayılan). Karakter takımına dönmek için: localStorage.chess_style='character'
+rep('function eC(e,t,n,r){let i;return i=e===`n`?wS(t,n,r)', min2('staunton.js')+'function eC(e,t,n,r){let i;return i=(window.localStorage?.getItem(`chess_style`)!==`character`)?stK(e,t,n,r):e===`n`?wS(t,n,r)', 'staunton kancası');
+// Staunton için hareket/poz fonksiyonları
+rep('function tC(e,t){let n=t+e.phase;', 'function tC(e,t){if(e.stau){e.body.position.y=0;return}let n=t+e.phase;', 'tC');
+rep('function nC(e,t){let n=t+e.phase,r=Math.sin(n*3.8)*.025;', 'function nC(e,t){if(e.stau){e.body.position.y=.07+Math.sin((t+e.phase)*4)*.018;e.body.rotation.x=0;return}let n=t+e.phase,r=Math.sin(n*3.8)*.025;', 'nC');
+rep('function rC(e,t,n,r){let i=Math.sin(t),', 'function rC(e,t,n,r){if(e.stau){e.body.position.y=0;e.body.rotation.x=.05+(n&&r>.65?Math.sin((r-.65)/.35*Math.PI)*.22:0);return}let i=Math.sin(t),', 'rC');
+rep('function iC(e,t){let n=Math.min(1,Math.max(0,t));', 'function iC(e,t){let n=Math.min(1,Math.max(0,t));if(e.stau){e.body.position.y=0;e.body.rotation.x=-n*.16;return}', 'iC');
+rep('function aC(e,t){let n=Math.min(1,Math.max(0,t)),r=1-(1-n)**2;', 'function aC(e,t){let n=Math.min(1,Math.max(0,t)),r=1-(1-n)**2;if(e.stau){e.body.rotation.x=-r*1.45;e.body.position.y=0;return}', 'aC');
+rep('function oC(e,t){let n=Math.min(1,Math.max(0,t)),r=Math.sin(n*Math.PI),i=n<.45?n/.45:Math.max(0,1-(n-.45)/.55);', 'function oC(e,t){let n=Math.min(1,Math.max(0,t)),r=Math.sin(n*Math.PI),i=n<.45?n/.45:Math.max(0,1-(n-.45)/.55);if(e.stau){let k=n<.45?n/.45:1-(n-.45)/.55*.9;e.body.rotation.x=.42*Math.max(0,k);e.body.position.y=.1*r;return}', 'oC');
 fs.writeFileSync(process.argv[3], s);
 console.log('Tüm yamalar uygulandı');

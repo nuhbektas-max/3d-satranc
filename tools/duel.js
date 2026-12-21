@@ -21,8 +21,8 @@ if(r<.16){
   if(!n.hitsDone[xE]&&xF>=.45){
     n.hitsDone[xE]=1;
     let xC=new q().lerpVectors(n.clashPos,n.to,.5);
-    if(xE===3)yi(xC,xY,xD?.color??null,n.rig.type),n.hitStopRemaining=.13;
-    else{try{fS.playSwordClash()}catch{}let xW=new q(xC.x,n.rig.type===`n`||n.rig.type===`b`?.5:.82,xC.z);pi(xW,30,`#FFD98A`,.05,1.2,!0),pi(xW,10,`#FFFFFF`,.035,1.5,!0),ci=Math.max(ci,.09),n.hitStopRemaining=.06}
+    if(xE===3){yi(xC,xY,xD?.color??null,n.rig.type),n.hitStopRemaining=.13;if(xD&&xD.stau){xD.root.visible=!1;_i(new q(n.to.x,0,n.to.z),xD.color,36);hi(n.to);hi(n.to)}}
+    else{try{n.rig.stau?fS.playCapture():fS.playSwordClash()}catch{}let xW=new q(xC.x,n.rig.type===`n`||n.rig.type===`b`?.5:.82,xC.z);pi(xW,30,`#FFD98A`,.05,1.2,!0),pi(xW,10,`#FFFFFF`,.035,1.5,!0),ci=Math.max(ci,.09),n.hitStopRemaining=.06}
   }
 }else{
   let xT=(r-.8)/.2;

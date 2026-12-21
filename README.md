@@ -1,6 +1,6 @@
 # 3D Satranç
 
-Mermer ve obsidyen karakter taşlarıyla oynanan 3D satranç. Bir taş diğerini alırken iki karakter kılıç ve kalkanla düello yapar.
+Klasik mermer ve obsidyen Staunton taşlarıyla oynanan 3D satranç. Bir taş diğerini alırken iki taş çarpışır, yenilen taş parçalanır.
 
 Bu depo, Google AI Studio'da yapılan "3D Chess Master" uygulamasının derlenmiş hâlinden üretildi. Orijinal kaynak kodu (React/TypeScript) burada yok. Değişiklikler, derlenmiş dosyaya `tools/` altındaki yama betikleriyle uygulanır.
 
@@ -15,8 +15,9 @@ Bu depo, Google AI Studio'da yapılan "3D Chess Master" uygulamasının derlenmi
 ## Yapılan değişiklikler
 
 1. **Yapay zeka düzeltmesi** (`tools/ai-computeMove.js`, okunabilir hâli `tools/computeMove.ts`): Eski motor rastgele gürültüyü alfa-beta sınırlarına ekliyordu. Bu yüzden seviye 1–17 arasında bedava taşları ve bir hamlelik matları kaçırıyordu. Yeni motor iteratif derinleştirme yapıyor, yarıda kalan aramaları atıyor ve rastgeleliği yalnızca en iyiye yakın hamleler arasında seçerken kullanıyor.
-2. **Düello animasyonu** (`tools/duel.js`): Yaklaşma, karşılıklı dört vuruş (kalkanla karşılama, karşı saldırı), son darbe, düşüş ve gömülme. Süre yaklaşık 3,6 saniye. Düello boyunca saat durur, yapay zeka bekler, tıklamalar kilitlenir.
-3. **Görsel iyileştirmeler** (`tools/apply.js`): Yuvarlatılmış gövdeler, daha pürüzsüz geometri, kumaş görünümlü pelerinler, 2048 piksel gölge haritası ve daha güçlü yansımalar.
+2. **Gerçekçi taşlar** (`tools/staunton.js`): Dönel işlenmiş gövdeler (kendi yazdığımız `lathe` üreticisiyle), keçe taban, altın halkalar, taçlı vezir, haçlı şah, mazgallı kale, oyma at başı. Mermer, ahşap, bronz ve fildişi takımlarının malzemeleri aynen çalışır. Eski karakter taşlarına dönmek için tarayıcı konsolunda `localStorage.chess_style='character'` yazın.
+3. **Çarpışmalı alma** (`tools/duel.js`): Saldıran taş yaklaşır, rakibine karşılıklı vurur (eğilerek çarpma, geri savrulma, kıvılcım), son darbede yenilen taş parçalanıp dağılır. Süre yaklaşık 3,6 saniye. Bu sırada saat durur, yapay zeka bekler, tıklamalar kilitlenir.
+4. **Görsel iyileştirmeler** (`tools/apply.js`): Yuvarlatılmış gövdeler, daha pürüzsüz geometri, kumaş görünümlü pelerinler, 2048 piksel gölge haritası ve daha güçlü yansımalar.
 
 ## Yamaları yeniden uygulamak
 
