@@ -54,5 +54,8 @@ rep('function rC(e,t,n,r){let i=Math.sin(t),', 'function rC(e,t,n,r){if(e.stau){
 rep('function iC(e,t){let n=Math.min(1,Math.max(0,t));', 'function iC(e,t){let n=Math.min(1,Math.max(0,t));if(e.stau){e.body.position.y=0;e.body.rotation.x=-n*.16;return}', 'iC');
 rep('function aC(e,t){let n=Math.min(1,Math.max(0,t)),r=1-(1-n)**2;', 'function aC(e,t){let n=Math.min(1,Math.max(0,t)),r=1-(1-n)**2;if(e.stau){e.body.rotation.x=-r*1.45;e.body.position.y=0;return}', 'aC');
 rep('function oC(e,t){let n=Math.min(1,Math.max(0,t)),r=Math.sin(n*Math.PI),i=n<.45?n/.45:Math.max(0,1-(n-.45)/.55);', 'function oC(e,t){let n=Math.min(1,Math.max(0,t)),r=Math.sin(n*Math.PI),i=n<.45?n/.45:Math.max(0,1-(n-.45)/.55);if(e.stau){let k=n<.45?n/.45:1-(n-.45)/.55*.9;e.body.rotation.x=.42*Math.max(0,k);e.body.position.y=.1*r;return}', 'oC');
+
+// 7) Taş stili seçici için anlık yeniden kurma kancası
+rep('xi=(e,t)=>{if(e===bi)return;let n=bi;bi=e;', 'xi=(e,t)=>{if(e===bi)return;let n=bi;bi=e;window.__rebuildPieces=()=>{ni.length=0;for(let[,w]of Array.from(ti.entries()))ei.remove(w.root);ti.clear();let f=bi;bi=null;xi(f)};', 'yeniden kurma');
 fs.writeFileSync(process.argv[3], s);
 console.log('Tüm yamalar uygulandı');
