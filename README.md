@@ -12,23 +12,41 @@ Bu depo, Google AI Studio'da yapılan "3D Chess Master" uygulamasının derlenmi
 | `android/` | Web sürümünü WebView içinde açan Android uygulaması. |
 | `tools/` | Yamalar ve orijinal derlenmiş dosyalar. |
 
-## Yapılan değişiklikler
+## Özellikler
 
-1. **Yapay zeka düzeltmesi** (`tools/ai-computeMove.js`, okunabilir hâli `tools/computeMove.ts`): Eski motor rastgele gürültüyü alfa-beta sınırlarına ekliyordu. Bu yüzden seviye 1–17 arasında bedava taşları ve bir hamlelik matları kaçırıyordu. Yeni motor iteratif derinleştirme yapıyor, yarıda kalan aramaları atıyor ve rastgeleliği yalnızca en iyiye yakın hamleler arasında seçerken kullanıyor.
-2. **Gerçekçi taşlar** (`tools/staunton.js`): Dönel işlenmiş gövdeler (kendi yazdığımız `lathe` üreticisiyle), keçe taban, altın halkalar, taçlı vezir, haçlı şah, mazgallı kale, oyma at başı. Mermer, ahşap, bronz ve fildişi takımlarının malzemeleri aynen çalışır. Sağ üstteki **Taş stili** düğmesinden Klasik ve Karakter taşları arasında oyun sırasında geçiş yapılır (seçim `tools/style-picker.html`, tercih `localStorage.chess_style` içinde saklanır).
-3. **Çarpışmalı alma** (`tools/duel.js`): Saldıran taş yaklaşır, rakibine karşılıklı vurur (eğilerek çarpma, geri savrulma, kıvılcım), son darbede yenilen taş parçalanıp dağılır. Süre yaklaşık 3,6 saniye. Bu sırada saat durur, yapay zeka bekler, tıklamalar kilitlenir.
-4. **Görsel iyileştirmeler** (`tools/apply.js`): Yuvarlatılmış gövdeler, daha pürüzsüz geometri, kumaş görünümlü pelerinler, 2048 piksel gölge haritası ve daha güçlü yansımalar.
+- Yapay zekâya karşı (20 seviye, beyaz ya da siyahla) veya aynı cihazda iki kişi; bulmacalar, ipucu, oyun analizi, PGN alma/verme.
+- Klasik Staunton ve karakter taşları; mermer, ahşap, bronz, fildişi. Taş alırken çarpışma animasyonu (tam / hızlı / kapalı).
+- Yarım kalan oyun, ayarlar ve seviye cihazda saklanır; uygulama yeniden açılınca oyun sürer.
+- Grafik kalitesi: otomatik / düşük / orta / yüksek. Otomatik ayar kare hızı düşerse kaliteyi indirir.
 
-## Yamaları yeniden uygulamak
+**Sunucu gerektirdiği için bu sürümde olmayanlar:** giriş yapma, çevrimiçi oyun, sıralama, bulut maç geçmişi. Düğmelerine basınca bunu söyleyen bir mesaj çıkar.
+
+## Araçlar (`tools/`)
+
+| Dosya | Görevi |
+|---|---|
+| `build.js` | Her şeyi orijinal dosyalardan yeniden üretir, `web/` ve Android `assets` klasörünü günceller. Kaç kez çalışırsa çalışsın sonuç aynıdır. |
+| `index.original.js`, `aiWorker.original.js` | AI Studio'dan gelen dokunulmamış derlenmiş dosyalar. |
+| `engine.js` | Satranç motoru (bağımsız, okunabilir). `engine-glue.js` onu worker mesajlarına bağlar, `ai-patch.js` worker'a gömer. |
+| `apply.js` | Uygulama paketine yamaları uygular. Her yama tam bir yerle eşleşmek zorundadır; eşleşmezse derleme durur. |
+| `app-patches.js`, `session.js` | Oyun mantığı: bulmacalar, geri al/yinele, motor hatasından kurtulma, kaydet/devam et. |
+| `scene-patches.js` | 3D sahne: animasyon iptali ve hata kurtarma, kalite, kamera, dokunma, malzemeler. |
+| `staunton.js`, `duel.js` | Klasik taşlar ve çarpışma animasyonu. |
+| `settings-panel.html` | Sağ üstteki **Ayarlar** paneli. |
 
 ```bash
-node tools/apply.js tools/index.original.js /tmp/index.js
-sed 's#new URL(`/assets/aiWorker-CAqF0zgU.js`#new URL(`./aiWorker-CAqF0zgU.js`#' /tmp/index.js > web/assets/index-duel-v2.js
-node tools/ai-patch.js tools/aiWorker.original.js web/assets/aiWorker-CAqF0zgU.js
-cp -r web/. android/app/src/main/assets/www/
+node tools/build.js          # derle
+node tools/build.js --check  # depodaki çıktı güncel mi
 ```
 
-`ai-patch.js`, `ai-computeMove.js` dosyasını kendi klasöründen okur.
+## Testler
+
+```bash
+node --test tests/*.test.js  # kurallar, motor, bulmacalar (yalnızca Node 20+)
+node tests/ui.e2e.js         # gerçek tarayıcıda arayüz testleri (Playwright gerekir)
+```
+
+Testler kaynak kopyalarını değil, `web/assets` içindeki derlenmiş dosyaları sınar.
 
 ## Web sürümünü yerelde çalıştırmak
 
@@ -36,7 +54,7 @@ cp -r web/. android/app/src/main/assets/www/
 cd web && python3 -m http.server 8000
 ```
 
-Ardından tarayıcıda `http://localhost:8000` adresini açın. Giriş yapma, çevrimiçi oyun, sıralama ve maç geçmişi sunucu gerektirdiği için bu sürümde çalışmaz.
+Ardından tarayıcıda `http://localhost:8000` adresini açın.
 
 ## APK derlemek
 
