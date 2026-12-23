@@ -86,7 +86,7 @@ test('mat: oyun biter, sonuç gösterilir, hamle kabul edilmez', async g => {
 test('üç tekrar beraberliği', async g => { await g.move('f6', 'g8'); assert.deepEqual((await g.state()).result, { result: 'draw', reason: 'repetition' }); }, { ls: save('g1f3 g8f6 f3g1 f6g8 g1f3 g8f6 f3g1') });
 test('yapay zekâ taş alınca düello oynar ve sıra oyuncuya geçer', async g => {
   await g.until(() => window.__app.state().moves === 4); assert.match((await g.state()).fen, /b\d*.*w KQkq|w KQkq/); assert.equal((await g.scene()).captures, 1); await g.synced(); const s = await g.state(); assert.equal(s.thinking, false); assert.equal((await g.scene()).pieces.length, 31);
-}, { ls: save('e2e4 d7d5 d1g4', { mode: 'ai', level: 20 }) });
+}, { ls: save('e2e4 d7d5 d1g4', { mode: 'ai', level: 20 }), early: true });
 test('motor çökerse yapay zekâ yine yasal hamle yapar, oyun kilitlenmez', async g => {
   await g.until(() => window.__app.state().moves === 2); assert.equal((await g.state()).thinking, false); await g.synced();
 }, { ls: save('e2e4', { mode: 'ai' }), init: () => { window.Worker = class { constructor() { setTimeout(() => this.onerror && this.onerror({ message: 'deneme çökmesi' }), 50); } postMessage() {} terminate() {} }; } });
@@ -132,7 +132,7 @@ for (const set of ['marble', 'wood', 'bronze', 'ivory']) test(`görüntü: ${set
     // Yazılımsal çizicide oyun gölgeleri kapatır; gpu:true gerçek ekran kartı yolunu açar.
     if (o.gpu) await ctx.addInitScript(() => { const f = WebGL2RenderingContext.prototype.getParameter; WebGL2RenderingContext.prototype.getParameter = function (x) { return x === 37446 || x === 7937 ? 'Test GPU' : f.call(this, x); }; });
     if (o.init) await ctx.addInitScript(o.init);
-    g.ready = () => p.waitForFunction(() => window.__app && window.__scene && window.__scene().pieces.length > 0, null, { timeout: 60000 }).then(() => p.waitForTimeout(1200));
+    g.ready = () => p.waitForFunction(() => window.__app && window.__scene && window.__scene().pieces.length > 0, null, { timeout: 60000 }).then(() => p.waitForTimeout(1200)).then(() => o.early || p.waitForFunction(() => window.__scene().anims === 0, null, { timeout: 40000 }));
     const t = Date.now();
     try { await p.goto(base); await g.ready(); await fn(g); assert.deepEqual(g.errors, [], 'sayfa hatası'); console.log(`✔ ${name} (${((Date.now() - t) / 1000).toFixed(1)} sn)${g.note ? ' — ' + g.note : ''}`); }
     catch (e) { fail++; console.log(`✖ ${name}\n    ${String(e.message).split('\n').slice(0, 12).join('\n    ')}`); }
