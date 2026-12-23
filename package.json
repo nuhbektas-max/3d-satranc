@@ -1,0 +1,11 @@
+{
+  "name": "3d-satranc",
+  "private": true,
+  "description": "3D Satranç: derlenmiş paket üzerine yama ve testler. Test ve derleme için paket kurulumu gerekmez.",
+  "scripts": {
+    "build": "node tools/build.js",
+    "check": "node tools/build.js --check",
+    "test": "node --test tests/*.test.js",
+    "test:ui": "node tests/ui.e2e.js"
+  }
+}
