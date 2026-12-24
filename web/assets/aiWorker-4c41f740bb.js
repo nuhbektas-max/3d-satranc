@@ -39,40 +39,419 @@ let s=18446744073709551615n;function c(e,t){return(e<<t|e>>64n-t)&18446744073709
 `));let r=o(e);this.reset();let i=r.headers,a=``;for(let e in i)e.toLowerCase()===`fen`&&(a=i[e]),this.header(e,i[e]);if(!t)a&&this.load(a,{preserveHeaders:!0});else if(i.SetUp===`1`){if(!(`FEN`in i))throw Error(`Invalid PGN: FEN tag must be supplied with SetUp tag`);this.load(i.FEN,{preserveHeaders:!0})}let s=r.root;for(;s;){if(s.move){let e=this._moveFromSan(s.move,t);if(e==null)throw Error(`Invalid move in PGN: ${s.move}`);this._makeMove(e),this._incPositionCount()}s.comment!==void 0&&(this._comments[this.fen()]=s.comment),s=s.variations[0]}let c=r.result;c&&Object.keys(this._header).length&&this._header.Result!==c&&this.setHeader(`Result`,c)}_moveToSan(e,t){let n=``;if(e.flags&v.KSIDE_CASTLE)n=`O-O`;else if(e.flags&v.QSIDE_CASTLE)n=`O-O-O`;else if(e.flags&v.NULL_MOVE)return`--`;else{if(e.piece!==`p`){let r=oe(e,t);n+=e.piece.toUpperCase()+r}e.flags&(v.CAPTURE|v.EP_CAPTURE)&&(e.piece===`p`&&(n+=A(e.from)[0]),n+=`x`),n+=A(e.to),e.promotion&&(n+=`=`+e.promotion.toUpperCase())}return this._makeMove(e),this.isCheck()&&(this.isCheckmate()?n+=`#`:n+=`+`),this._undoMove(),n}_moveFromSan(e,t=!1){let n=N(e);if(t||(n===`0-0`?n=`O-O`:n===`0-0-0`&&(n=`O-O-O`)),n==`--`)return{color:this._turn,from:0,to:0,piece:`k`,flags:v.NULL_MOVE};let r=se(n),i=this._moves({legal:!0,piece:r});for(let e=0,t=i.length;e<t;e++)if(n===N(this._moveToSan(i[e],i)))return i[e];if(t)return null;let a,o,s,c,l,u=!1;if(o=n.match(/([pnbrqkPNBRQK])?([a-h][1-8])x?-?([a-h][1-8])([qrbnQRBN])?/),(o||=n.match(/([pnbrqkPNBRQK])?([a-h]?[1-8]?)x?-?([a-h][1-8])([qrbnQRBN])?/))&&(a=o[1],s=o[2],c=o[3],l=o[4],s.length==1&&(u=!0)),r=se(n),i=this._moves({legal:!0,piece:a||r}),!c)return null;for(let e=0,t=i.length;e<t;e++)if(!s){if(n===N(this._moveToSan(i[e],i)).replace(`x`,``))return i[e]}else if((!a||a.toLowerCase()==i[e].piece)&&b[s]==i[e].from&&b[c]==i[e].to&&(!l||l.toLowerCase()==i[e].promotion))return i[e];else if(u){let t=A(i[e].from);if((!a||a.toLowerCase()==i[e].piece)&&b[c]==i[e].to&&(s==t[0]||s==t[1])&&(!l||l.toLowerCase()==i[e].promotion))return i[e]}return null}ascii(){let e=`   +------------------------+
 `;for(let t=b.a8;t<=b.h1;t++){if(O(t)===0&&(e+=` `+`87654321`[D(t)]+` |`),this._board[t]){let n=this._board[t].type,r=this._board[t].color===`w`?n.toUpperCase():n.toLowerCase();e+=` `+r+` `}else e+=` . `;t+1&136&&(e+=`|
 `,t+=8)}return e+=`   +------------------------+
-`,e+=`     a  b  c  d  e  f  g  h`}perft(e){let t=this._moves({legal:!1}),n=0,r=this._turn;for(let i=0,a=t.length;i<a;i++)this._makeMove(t[i]),this._isKingAttacked(r)||(e-1>0?n+=this.perft(e-1):n++),this._undoMove();return n}setTurn(e){return this._turn!=e&&(this.move(`--`),!0)}turn(){return this._turn}board(){let e=[],t=[];for(let n=b.a8;n<=b.h1;n++)this._board[n]==null?t.push(null):t.push({square:A(n),type:this._board[n].type,color:this._board[n].color}),n+1&136&&(e.push(t),t=[],n+=8);return e}squareColor(e){if(e in b){let t=b[e];return(D(t)+O(t))%2==0?`light`:`dark`}return null}history({verbose:e=!1}={}){let t=[],n=[];for(;this._history.length>0;)t.push(this._undoMove());for(;;){let r=t.pop();if(!r)break;e?n.push(new g(this,r)):n.push(this._moveToSan(r,this._moves())),this._makeMove(r)}return n}_getPositionCount(e){return this._positionCount.get(e)??0}_incPositionCount(){this._positionCount.set(this._hash,(this._positionCount.get(this._hash)??0)+1)}_decPositionCount(e){let t=this._positionCount.get(e)??0;t===1?this._positionCount.delete(e):this._positionCount.set(e,t-1)}_pruneComments(){let e=[],t={},n=e=>{e in this._comments&&(t[e]=this._comments[e])};for(;this._history.length>0;)e.push(this._undoMove());for(n(this.fen());;){let t=e.pop();if(!t)break;this._makeMove(t),n(this.fen())}this._comments=t}getComment(){return this._comments[this.fen()]}setComment(e){this._comments[this.fen()]=e.replace(`{`,`[`).replace(`}`,`]`)}deleteComment(){return this.removeComment()}removeComment(){let e=this._comments[this.fen()];return delete this._comments[this.fen()],e}getComments(){return this._pruneComments(),Object.keys(this._comments).map(e=>({fen:e,comment:this._comments[e]}))}deleteComments(){return this.removeComments()}removeComments(){return this._pruneComments(),Object.keys(this._comments).map(e=>{let t=this._comments[e];return delete this._comments[e],{fen:e,comment:t}})}setCastlingRights(e,t){for(let n of[`k`,`q`])t[n]!==void 0&&(t[n]?this._castling[e]|=w[n]:this._castling[e]&=~w[n]);this._updateCastlingRights();let n=this.getCastlingRights(e);return(t.k===void 0||t.k===n.k)&&(t.q===void 0||t.q===n.q)}getCastlingRights(e){return{k:(this._castling[e]&w.k)!==0,q:(this._castling[e]&w.q)!==0}}moveNumber(){return this._moveNumber}};let F={p:100,n:320,b:330,r:500,q:900,k:2e4},I={p:[0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],n:[-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],b:[-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],r:[0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],q:[-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],k:[-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20]};function L(e){if(e.isCheckmate())return e.turn()===`w`?-99999:99999;if(e.isDraw())return 0;let t=0,n=e.board();for(let e=0;e<8;e++)for(let r=0;r<8;r++){let i=n[e][r];if(!i)continue;let a=F[i.type]||0,o=I[i.type],s=i.color===`w`?e*8+r:(7-e)*8+r,c=o?o[s]:0;t+=i.color===`w`?a+c:-(a+c)}return t}function R(e){let t=0;return e.captured&&(t+=10*(F[e.captured]||0)-(F[e.piece]||0)),e.promotion&&(t+=800),e.san.includes(`+`)&&(t+=50),t}let z=0,B=0,ABORT=!1;function V(e,t,n,r,i){let a=L(e);if(i<=0)return a;if(Date.now()>z)return ABORT=!0,a;if(r){if(a>=n)return n;a>t&&(t=a)}else{if(a<=t)return t;a<n&&(n=a)}let o=e.moves({verbose:!0}).filter(e=>e.captured||e.promotion).sort((e,t)=>R(t)-R(e));for(let a of o){e.move(a);let o=V(e,t,n,!r,i-1);if(e.undo(),r){if(o>=n)return n;o>t&&(t=o)}else{if(o<=t)return t;o<n&&(n=o)}}return r?t:n}function H(e,t,n,r,i){if(ABORT||++B%1024==0&&Date.now()>z)return ABORT=!0,L(e);if(e.isGameOver()){let n=L(e);return n===0?0:n>0?n+t:n-t}if(t===0)return V(e,n,r,i,2);let a=e.moves({verbose:!0}).sort((e,t)=>R(t)-R(e));if(i){let i=-1/0;for(let o of a){e.move(o);let a=H(e,t-1,n,r,!1);if(e.undo(),a>i&&(i=a),a>n&&(n=a),r<=n)break}return i}{let i=1/0;for(let o of a){e.move(o);let a=H(e,t-1,n,r,!0);if(e.undo(),a<i&&(i=a),a<r&&(r=a),r<=n)break}return i}}function ce(fen,level){
-  const board=new P(fen); let moves=board.moves({verbose:!0});
-  if(moves.length===0)return null;
-  const lv=Math.max(1,Math.min(20,Math.round(level)));
-  // Seviye -> en fazla derinlik, süre (ms), "hata payı" (cp)
-  const maxDepth=lv<=3?1:lv<=8?2:lv<=14?3:4;
-  const budget=lv<=5?350:lv<=12?900:1600;
-  const margin=lv>=14?0:Math.round(Math.pow((14-lv)/13,2)*150);
-  const white=board.turn()===`w`;
-  z=Date.now()+budget;B=0;ABORT=!1;
-  moves.sort((a,b)=>R(b)-R(a));
-  let done=null; // son TAMAMLANAN derinliğin sonuçları
-  for(let depth=1;depth<=maxDepth;depth++){
-    const res=[]; let best=white?-1/0:1/0;
-    for(const m of moves){
-      board.move(m);
-      // En iyiye "margin" kadar yakın hamlelerin gerçek puanını almak için pencere
-      const alpha=white?best-margin-1:-1/0, beta=white?1/0:best+margin+1;
-      const sc=H(board,depth-1,alpha,beta,!white);
-      board.undo();
-      if(ABORT)break;
-      res.push({move:m,score:sc});
-      if(white?sc>best:sc<best)best=sc;
+`,e+=`     a  b  c  d  e  f  g  h`}perft(e){let t=this._moves({legal:!1}),n=0,r=this._turn;for(let i=0,a=t.length;i<a;i++)this._makeMove(t[i]),this._isKingAttacked(r)||(e-1>0?n+=this.perft(e-1):n++),this._undoMove();return n}setTurn(e){return this._turn!=e&&(this.move(`--`),!0)}turn(){return this._turn}board(){let e=[],t=[];for(let n=b.a8;n<=b.h1;n++)this._board[n]==null?t.push(null):t.push({square:A(n),type:this._board[n].type,color:this._board[n].color}),n+1&136&&(e.push(t),t=[],n+=8);return e}squareColor(e){if(e in b){let t=b[e];return(D(t)+O(t))%2==0?`light`:`dark`}return null}history({verbose:e=!1}={}){let t=[],n=[];for(;this._history.length>0;)t.push(this._undoMove());for(;;){let r=t.pop();if(!r)break;e?n.push(new g(this,r)):n.push(this._moveToSan(r,this._moves())),this._makeMove(r)}return n}_getPositionCount(e){return this._positionCount.get(e)??0}_incPositionCount(){this._positionCount.set(this._hash,(this._positionCount.get(this._hash)??0)+1)}_decPositionCount(e){let t=this._positionCount.get(e)??0;t===1?this._positionCount.delete(e):this._positionCount.set(e,t-1)}_pruneComments(){let e=[],t={},n=e=>{e in this._comments&&(t[e]=this._comments[e])};for(;this._history.length>0;)e.push(this._undoMove());for(n(this.fen());;){let t=e.pop();if(!t)break;this._makeMove(t),n(this.fen())}this._comments=t}getComment(){return this._comments[this.fen()]}setComment(e){this._comments[this.fen()]=e.replace(`{`,`[`).replace(`}`,`]`)}deleteComment(){return this.removeComment()}removeComment(){let e=this._comments[this.fen()];return delete this._comments[this.fen()],e}getComments(){return this._pruneComments(),Object.keys(this._comments).map(e=>({fen:e,comment:this._comments[e]}))}deleteComments(){return this.removeComments()}removeComments(){return this._pruneComments(),Object.keys(this._comments).map(e=>{let t=this._comments[e];return delete this._comments[e],{fen:e,comment:t}})}setCastlingRights(e,t){for(let n of[`k`,`q`])t[n]!==void 0&&(t[n]?this._castling[e]|=w[n]:this._castling[e]&=~w[n]);this._updateCastlingRights();let n=this.getCastlingRights(e);return(t.k===void 0||t.k===n.k)&&(t.q===void 0||t.q===n.q)}getCastlingRights(e){return{k:(this._castling[e]&w.k)!==0,q:(this._castling[e]&w.q)!==0}}moveNumber(){return this._moveNumber}};
+/*
+ * Satranç arama motoru (aiWorker içine gömülür, bağımlılığı yoktur).
+ * 0x88 tahta, negamax + alfa-beta (PVS), iteratif derinleştirme, transpozisyon tablosu,
+ * killer/history sıralaması, şah uzatması, null-move, geç hamle azaltması, sessizlik araması.
+ * Puanlar sırası gelen taraf açısındandır; mat = MATE - (kökten uzaklık).
+ */
+var SatEngine = (() => {
+  const P = 1, N = 2, B = 3, R = 4, Q = 5, K = 6;           // siyah = taş | 8
+  const MATE = 30000, MATE_BOUND = 29000, INF = 32000, MAX_PLY = 64;
+  const VAL = [0, 100, 320, 330, 500, 900, 0];
+  const EP = 1, CASTLE = 2, DOUBLE = 3;
+  const DIR = { 2: [-33, -31, -18, -14, 14, 18, 31, 33], 3: [-17, -15, 15, 17], 4: [-16, -1, 1, 16], 5: [-17, -16, -15, -1, 1, 15, 16, 17] };
+  DIR[6] = DIR[5];
+  const CH = '.pnbrqk';
+
+  // ---- Konum tabloları (beyaz açısından, a8 = 0)
+  const PST = {
+    [P]: [0,0,0,0,0,0,0,0,50,50,50,50,50,50,50,50,10,10,20,30,30,20,10,10,5,5,10,25,25,10,5,5,0,0,0,20,20,0,0,0,5,-5,-10,0,0,-10,-5,5,5,10,10,-20,-20,10,10,5,0,0,0,0,0,0,0,0],
+    [N]: [-50,-40,-30,-30,-30,-30,-40,-50,-40,-20,0,0,0,0,-20,-40,-30,0,10,15,15,10,0,-30,-30,5,15,20,20,15,5,-30,-30,0,15,20,20,15,0,-30,-30,5,10,15,15,10,5,-30,-40,-20,0,5,5,0,-20,-40,-50,-40,-30,-30,-30,-30,-40,-50],
+    [B]: [-20,-10,-10,-10,-10,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,10,10,5,0,-10,-10,5,5,10,10,5,5,-10,-10,0,10,10,10,10,0,-10,-10,10,10,10,10,10,10,-10,-10,5,0,0,0,0,5,-10,-20,-10,-10,-10,-10,-10,-10,-20],
+    [R]: [0,0,0,0,0,0,0,0,5,10,10,10,10,10,10,5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,-5,0,0,0,0,0,0,-5,0,0,0,5,5,0,0,0],
+    [Q]: [-20,-10,-10,-5,-5,-10,-10,-20,-10,0,0,0,0,0,0,-10,-10,0,5,5,5,5,0,-10,-5,0,5,5,5,5,0,-5,0,0,5,5,5,5,0,-5,-10,5,5,5,5,5,0,-10,-10,0,5,0,0,0,0,-10,-20,-10,-10,-5,-5,-10,-10,-20],
+    [K]: [-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-20,-30,-30,-40,-40,-30,-30,-20,-10,-20,-20,-20,-20,-20,-20,-10,20,20,0,0,0,0,20,20,20,30,10,0,0,10,30,20],
+  };
+  const KING_EG = [-50,-40,-30,-20,-20,-30,-40,-50,-30,-20,-10,0,0,-10,-20,-30,-30,-10,20,30,30,20,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,30,40,40,30,-10,-30,-30,-10,20,30,30,20,-10,-30,-30,-30,0,0,0,0,-30,-30,-50,-30,-30,-30,-30,-30,-30,-50];
+  const PASSED_MG = [0, 60, 40, 24, 12, 6, 4, 0], PASSED_EG = [0, 140, 90, 55, 30, 16, 10, 0]; // satır (0 = 8. yatay)
+  const MG = [], EG = [];
+  for (let p = 0; p < 16; p++) {
+    MG[p] = new Int16Array(128); EG[p] = new Int16Array(128);
+    const t = p & 7; if (t < 1 || t > 6) continue;
+    for (let s = 0; s < 128; s++) {
+      if (s & 0x88) continue;
+      const i = (p & 8 ? 7 - (s >> 4) : s >> 4) * 8 + (s & 7);
+      MG[p][s] = VAL[t] + PST[t][i];
+      EG[p][s] = VAL[t] + (t === K ? KING_EG[i] : t === P ? (PST[P][i] >> 1) + 10 : PST[t][i]);
     }
-    if(ABORT&&done)break;            // yarıda kalan derinliği at
-    if(ABORT&&!done&&res.length===0)break;
-    res.sort((a,b)=>white?b.score-a.score:a.score-b.score);
-    done=res; moves=res.map(r=>r.move).concat(moves.filter(m=>!res.some(r=>r.move===m)));
-    if(ABORT)break;
-    if(Math.abs(res[0].score)>9e4)break; // mat bulundu
   }
-  if(!done||done.length===0)done=[{move:moves[0],score:0}];
-  const top=done[0].score;
-  const pool=margin>0?done.filter(r=>Math.abs(r.score-top)<=margin):[done[0]];
-  const pick=pool[Math.floor(Math.random()*pool.length)];
-  return{from:pick.move.from,to:pick.move.to,promotion:pick.move.promotion||void 0,san:pick.move.san,score:Math.round(pick.score)}
-}function le(e){let t=new P(e);if(t.isCheckmate())return{score:t.turn()===`w`?-9999:9999,mate:t.turn()===`w`?-1:1};if(t.isDraw())return{score:0,mate:null};z=Date.now()+260,B=0,ABORT=!1;let n=H(t,2,-1/0,1/0,t.turn()===`w`),r=null;return Math.abs(n)>9e3&&(r=n>0?1:-1),{score:Math.round(n),mate:r}}function ue(e,t){let n=[],r=20;for(let i=0;i<e.length;i++){let a=new P(e[i]),o=i%2==0?`w`:`b`,s;a.isCheckmate()?s=o===`w`?9999:-9999:a.isDraw()?s=0:(z=Date.now()+90,B=0,ABORT=!1,s=H(a,1,-1/0,1/0,a.turn()===`w`));let c=o===`w`?r-s:s-r,l=Math.max(0,Math.round(c)),u=`good`;l>=260?u=`blunder`:l>=120?u=`mistake`:l>=60&&(u=`inaccuracy`),n.push({moveIndex:i,san:t[i]||``,color:o,evalAfter:Math.round(s),cpLoss:l,label:u}),r=s}return n}self.onmessage=e=>{let{id:t,fen:n,level:r=7,fens:i,sans:a,kind:o}=e.data;try{if(o===`eval`&&n){self.postMessage({id:t,kind:o,evalResult:le(n)});return}if(o===`analyze`&&i&&a){self.postMessage({id:t,kind:o,analysis:ue(i,a)});return}let e=n?ce(n,r):null;self.postMessage({id:t,kind:o,result:e})}catch(e){self.postMessage({id:t,kind:o,result:null,error:String(e)})}}})();
+
+  // ---- Zobrist (sabit tohum: her çalışmada aynı)
+  let seed = 0x2F6E2B1;
+  // Üreteç doğrusal OLMAMALI (xorshift gibi): yoksa h1 ve h2 bağımlı olur, farklı konumlar TT'de karışır.
+  const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return (t ^ t >>> 14) | 0; };
+  const table = n => Int32Array.from({ length: n }, rnd);
+  const Z1 = table(16 * 128), Z2 = table(16 * 128), ZC1 = table(16), ZC2 = table(16), ZE1 = table(8), ZE2 = table(8), ZT1 = rnd(), ZT2 = rnd();
+
+  // ---- Tahta durumu
+  const bd = new Uint8Array(128), king = [0, 0];
+  let side = 0, castle = 0, ep = -1, half = 0, h1 = 0, h2 = 0, sp = 0;
+  const uCap = new Uint8Array(1024), uCastle = new Uint8Array(1024), uEp = new Int16Array(1024), uHalf = new Int16Array(1024), uH1 = new Int32Array(1024), uH2 = new Int32Array(1024);
+  let gh1 = [], gh2 = [];                                    // oyunda daha önce görülen konumlar
+  const CMASK = new Uint8Array(128).fill(15);
+  CMASK[116] = 15 ^ 3; CMASK[119] = 15 ^ 1; CMASK[112] = 15 ^ 2; CMASK[4] = 15 ^ 12; CMASK[7] = 15 ^ 4; CMASK[0] = 15 ^ 8;
+
+  const put = (p, s) => { bd[s] = p; h1 ^= Z1[p << 7 | s]; h2 ^= Z2[p << 7 | s]; };
+  const del = s => { const p = bd[s]; bd[s] = 0; h1 ^= Z1[p << 7 | s]; h2 ^= Z2[p << 7 | s]; };
+  const sq = a => (56 - a.charCodeAt(1)) * 16 + a.charCodeAt(0) - 97;
+  const alg = s => String.fromCharCode(97 + (s & 7), 56 - (s >> 4));
+  // Geçerken alma karesi yalnızca gerçekten alabilecek piyon varsa konumun parçasıdır.
+  const epUsable = s => {
+    if (s < 0) return false;
+    const pw = side << 3 | P, back = side ? -16 : 16;
+    return (!(s + back + 1 & 0x88) && bd[s + back + 1] === pw) || (!(s + back - 1 & 0x88) && bd[s + back - 1] === pw);
+  };
+  const setEp = s => { if (ep >= 0) { h1 ^= ZE1[ep & 7]; h2 ^= ZE2[ep & 7]; } ep = s; if (ep >= 0) { h1 ^= ZE1[ep & 7]; h2 ^= ZE2[ep & 7]; } };
+
+  function load(fen) {
+    const f = fen.split(' '); bd.fill(0); h1 = h2 = 0; sp = 0; ep = -1;
+    let s = 0;
+    for (const c of f[0]) {
+      if (c === '/') s = (s & 0x70) + 16;
+      else if (c >= '1' && c <= '8') s += +c;
+      else { const t = CH.indexOf(c.toLowerCase()), p = c === c.toLowerCase() ? t | 8 : t; put(p, s); if (t === K) king[p >> 3] = s; s++; }
+    }
+    side = f[1] === 'b' ? 1 : 0; if (side) { h1 ^= ZT1; h2 ^= ZT2; }
+    castle = 0; for (const c of f[2] || '-') castle |= { K: 1, Q: 2, k: 4, q: 8 }[c] || 0;
+    h1 ^= ZC1[castle]; h2 ^= ZC2[castle];
+    if (f[3] && f[3] !== '-' && epUsable(sq(f[3]))) setEp(sq(f[3]));
+    half = +f[4] || 0;
+  }
+  /** s karesi "by" renginin tehdidi altında mı? */
+  function attacked(s, by) {
+    const c = by << 3, pd = by ? -16 : 16; let t;
+    if (!((t = s + pd - 1) & 0x88) && bd[t] === (c | P)) return true;
+    if (!((t = s + pd + 1) & 0x88) && bd[t] === (c | P)) return true;
+    for (let i = 0; i < 8; i++) { t = s + DIR[2][i]; if (!(t & 0x88) && bd[t] === (c | N)) return true; }
+    for (let i = 0; i < 8; i++) {
+      const d = DIR[5][i], diag = d & 1 && (d > 1 || d < -1); t = s + d;
+      if (!(t & 0x88) && bd[t] === (c | K)) return true;
+      while (!(t & 0x88)) { const p = bd[t]; if (p) { if (p === (c | Q) || p === (c | (diag ? B : R))) return true; break; } t += d; }
+    }
+    return false;
+  }
+  const inCheck = () => attacked(king[side], side ^ 1);
+
+  /** Sözde yasal hamleler; capsOnly: yalnızca alma ve vezire terfi. */
+  function gen(out, capsOnly) {
+    let n = 0; const us = side << 3, up = side ? 16 : -16, startRow = side ? 1 : 6, lastRow = side ? 7 : 0;
+    for (let s = 0; s < 120; s++) {
+      if (s & 0x88) { s += 7; continue; }
+      const p = bd[s]; if (!p || (p & 8) !== us) continue;
+      const t = p & 7;
+      if (t === P) {
+        let to = s + up;
+        if (!(to & 0x88) && !bd[to]) {
+          if (to >> 4 === lastRow) { out[n++] = s | to << 7 | Q << 14; if (!capsOnly) { out[n++] = s | to << 7 | N << 14; out[n++] = s | to << 7 | R << 14; out[n++] = s | to << 7 | B << 14; } }
+          else if (!capsOnly) { out[n++] = s | to << 7; if (s >> 4 === startRow && !bd[to + up]) out[n++] = s | to + up << 7 | DOUBLE << 17; }
+        }
+        for (let k = -1; k < 2; k += 2) {
+          to = s + up + k; if (to & 0x88) continue; const x = bd[to];
+          if (x && (x & 8) !== us) {
+            if (to >> 4 === lastRow) { out[n++] = s | to << 7 | Q << 14; if (!capsOnly) { out[n++] = s | to << 7 | N << 14; out[n++] = s | to << 7 | R << 14; out[n++] = s | to << 7 | B << 14; } }
+            else out[n++] = s | to << 7;
+          } else if (to === ep) out[n++] = s | to << 7 | EP << 17;
+        }
+        continue;
+      }
+      const ds = DIR[t], slide = t >= B && t <= Q;
+      for (let i = 0; i < ds.length; i++) {
+        let to = s + ds[i];
+        while (!(to & 0x88)) {
+          const x = bd[to];
+          if (x) { if ((x & 8) !== us) out[n++] = s | to << 7; break; }
+          if (!capsOnly) out[n++] = s | to << 7;
+          if (!slide) break; to += ds[i];
+        }
+      }
+      if (t === K && !capsOnly) {
+        const kr = side ? 4 : 1, home = side ? 4 : 116, op = side ^ 1;
+        if (s === home && castle & (kr | kr << 1) && !attacked(s, op)) {
+          if (castle & kr && !bd[s + 1] && !bd[s + 2] && !attacked(s + 1, op)) out[n++] = s | s + 2 << 7 | CASTLE << 17;
+          if (castle & kr << 1 && !bd[s - 1] && !bd[s - 2] && !bd[s - 3] && !attacked(s - 1, op)) out[n++] = s | s - 2 << 7 | CASTLE << 17;
+        }
+      }
+    }
+    return n;
+  }
+  /** Hamleyi oynar; kendi şahını tehdit altında bırakıyorsa geri alıp false döner. */
+  function make(m) {
+    const from = m & 127, to = m >> 7 & 127, pr = m >> 14 & 7, fl = m >> 17, p = bd[from];
+    const cs = fl === EP ? to + (side ? -16 : 16) : to, cap = bd[cs];
+    uCap[sp] = cap; uCastle[sp] = castle; uEp[sp] = ep; uHalf[sp] = half; uH1[sp] = h1; uH2[sp] = h2; sp++;
+    if (cap) del(cs);
+    del(from); put(pr ? side << 3 | pr : p, to);
+    if ((p & 7) === K) {
+      king[side] = to;
+      if (fl === CASTLE) { const rf = to > from ? from + 3 : from - 4, rt = (from + to) >> 1, r = bd[rf]; del(rf); put(r, rt); }
+    }
+    half = cap || (p & 7) === P ? 0 : half + 1;
+    const nc = castle & CMASK[from] & CMASK[to];
+    if (nc !== castle) { h1 ^= ZC1[castle] ^ ZC1[nc]; h2 ^= ZC2[castle] ^ ZC2[nc]; castle = nc; }
+    setEp(-1);
+    side ^= 1; h1 ^= ZT1; h2 ^= ZT2;
+    if (fl === DOUBLE && epUsable((from + to) >> 1)) setEp((from + to) >> 1);
+    if (attacked(king[side ^ 1], side)) { unmake(m); return false; }
+    return true;
+  }
+  function unmake(m) {
+    const from = m & 127, to = m >> 7 & 127, pr = m >> 14 & 7, fl = m >> 17;
+    side ^= 1; sp--;
+    const p = pr ? side << 3 | P : bd[to]; bd[to] = 0; bd[from] = p;
+    if (uCap[sp]) bd[fl === EP ? to + (side ? -16 : 16) : to] = uCap[sp];
+    if ((p & 7) === K) { king[side] = from; if (fl === CASTLE) { const rf = to > from ? from + 3 : from - 4, rt = (from + to) >> 1; bd[rf] = bd[rt]; bd[rt] = 0; } }
+    castle = uCastle[sp]; ep = uEp[sp]; half = uHalf[sp]; h1 = uH1[sp]; h2 = uH2[sp];
+  }
+
+  // ---- Değerlendirme
+  const pawnFile = [new Uint8Array(10), new Uint8Array(10)], front = [new Uint8Array(10), new Uint8Array(10)];
+  const PHASE = [0, 0, 1, 1, 2, 4, 0], MOB = [0, 0, 4, 4, 2, 1, 0];
+  const pl = new Uint8Array(64);
+  /** Statik puan (sırası gelen taraf açısından). */
+  function evaluate() {
+    let mg = 0, eg = 0, ph = 0, n = 0, minors = 0, heavy = 0; const bishops = [0, 0];
+    pawnFile[0].fill(0); pawnFile[1].fill(0); front[0].fill(7); front[1].fill(0); // front: en gerideki piyon satırı
+    for (let s = 0; s < 120; s++) {
+      if (s & 0x88) { s += 7; continue; }
+      const p = bd[s]; if (!p) continue;
+      const c = p >> 3, t = p & 7, sg = c ? -1 : 1;
+      mg += sg * MG[p][s]; eg += sg * EG[p][s]; ph += PHASE[t]; pl[n++] = s;
+      if (t === P) {
+        const f = (s & 7) + 1, r = s >> 4; pawnFile[c][f]++; heavy++;
+        if (c) { if (pawnFile[1][f] === 1 || r < front[1][f]) front[1][f] = r; } else if (pawnFile[0][f] === 1 || r > front[0][f]) front[0][f] = r;
+      } else if (t === N || t === B) { minors++; if (t === B) bishops[c]++; } else if (t !== K) heavy++;
+    }
+    if (!heavy && minors < 2) return 0;                      // yetersiz materyal
+    if (bishops[0] > 1) { mg += 25; eg += 45; } if (bishops[1] > 1) { mg -= 25; eg -= 45; }
+    for (let i = 0; i < n; i++) {
+      const s = pl[i], p = bd[s], c = p >> 3, t = p & 7, sg = c ? -1 : 1, f = (s & 7) + 1, r = s >> 4, o = c ^ 1;
+      if (t === P) {
+        if (pawnFile[c][f] > 1) { mg -= sg * 8; eg -= sg * 14; }
+        if (!pawnFile[c][f - 1] && !pawnFile[c][f + 1]) { mg -= sg * 12; eg -= sg * 12; }
+        let passed = true;
+        for (let g = f - 1; g <= f + 1 && passed; g++) if (g > 0 && g < 9 && pawnFile[o][g] && (c ? front[0][g] > r : front[1][g] < r)) passed = false;
+        if (passed) { const k = c ? 7 - r : r; mg += sg * PASSED_MG[k]; eg += sg * PASSED_EG[k]; }
+      } else if (t !== K) {
+        let m = 0; const ds = DIR[t];
+        for (let d = 0; d < ds.length; d++) { let to = s + ds[d]; while (!(to & 0x88)) { const x = bd[to]; if (!x || x >> 3 !== c) m++; if (x || t === N) break; to += ds[d]; } }
+        mg += sg * MOB[t] * (m - 4); eg += sg * MOB[t] * (m - 4);
+        if (t === R && !pawnFile[c][f]) { const v = pawnFile[o][f] ? 10 : 22; mg += sg * v; eg += sg * (v >> 1); }
+      } else {                                               // şahın önündeki piyon kalkanı
+        const up = c ? 16 : -16; let sh = 0;
+        if (c ? r < 2 : r > 5) for (let k = -1; k < 2; k++) { const a = s + up + k; if (!(a & 0x88) && bd[a] === (c << 3 | P)) sh += 10; else if (!(a + up & 0x88) && bd[a + up] === (c << 3 | P)) sh += 5; }
+        for (let g = f - 1; g <= f + 1; g++) if (g > 0 && g < 9 && !pawnFile[c][g]) sh -= 12;
+        mg += sg * sh;
+      }
+    }
+    if (ph > 24) ph = 24;
+    let v = (mg * ph + eg * (24 - ph)) / 24;
+    // Matı bitirmeye yardım: önde olan taraf rakip şahı kenara sürer, kendi şahını yaklaştırır.
+    if (ph <= 8 && Math.abs(v) > 350) {
+      const wk = king[v > 0 ? 0 : 1], lk = king[v > 0 ? 1 : 0], cx = Math.abs((lk & 7) * 2 - 7), cy = Math.abs((lk >> 4) * 2 - 7);
+      const d = Math.max(Math.abs((wk & 7) - (lk & 7)), Math.abs((wk >> 4) - (lk >> 4)));
+      v += (v > 0 ? 1 : -1) * ((cx + cy) * 5 + (7 - d) * 8);
+    }
+    v = Math.trunc(v * (100 - Math.min(half, 100) * .5) / 100); // 50 hamle kuralı yaklaşırken ilerleme iste
+    return (side ? -v : v) + 8;
+  }
+
+  // ---- Arama
+  const TT = 1 << 18, tK1 = new Int32Array(TT), tK2 = new Int32Array(TT), tM = new Int32Array(TT), tS = new Int16Array(TT), tD = new Int8Array(TT), tF = new Uint8Array(TT); // F: 1 tam, 2 alt sınır, 3 üst sınır
+  const buf = Array.from({ length: MAX_PLY + 34 }, () => new Int32Array(256)), scr = Array.from({ length: MAX_PLY + 34 }, () => new Int32Array(256));
+  const killer = new Int32Array(2 * (MAX_PLY + 34)), hist = new Int32Array(16 * 128);
+  let nodes = 0, deadline = 0, aborted = false;
+  const tick = () => { if ((++nodes & 1023) === 0 && Date.now() > deadline) aborted = true; return aborted; };
+
+  /** Konum bu dalda ya da oyunda daha önce görüldü mü? (tekrar -> beraberlik) */
+  function repeated() {
+    for (let i = sp - 2, k = 2; i >= 0 && k <= half; i -= 2, k += 2) if (uH1[i] === h1 && uH2[i] === h2) return true;
+    for (let i = gh1.length - 1; i >= 0; i--) if (gh1[i] === h1 && gh2[i] === h2) return true;
+    return false;
+  }
+  function score(list, n, ply, ttm, sc) {
+    for (let i = 0; i < n; i++) {
+      const m = list[i], v = bd[m >> 7 & 127], a = bd[m & 127] & 7, pr = m >> 14 & 7;
+      sc[i] = m === ttm ? 1e9 : v || pr || m >> 17 === EP ? 1e8 + (v ? VAL[v & 7] : m >> 17 === EP ? 100 : 0) * 16 + (pr ? VAL[pr] * 8 : 0) - (a === K ? 1000 : VAL[a])
+        : m === killer[ply * 2] ? 9e7 : m === killer[ply * 2 + 1] ? 8e7 : hist[bd[m & 127] << 7 | m >> 7 & 127];
+    }
+  }
+  function next(list, sc, i, n) {
+    let b = i; for (let j = i + 1; j < n; j++) if (sc[j] > sc[b]) b = j;
+    if (b !== i) { const m = list[i], s = sc[i]; list[i] = list[b]; sc[i] = sc[b]; list[b] = m; sc[b] = s; }
+    return list[i];
+  }
+  function quiesce(alpha, beta, ply, qd) {
+    if (tick()) return 0;
+    const chk = qd > -6 && inCheck();
+    let best = -INF;
+    if (!chk) { best = evaluate(); if (best >= beta || ply >= MAX_PLY + 30) return best; if (best > alpha) alpha = best; }
+    else if (ply >= MAX_PLY + 30) return evaluate();
+    const list = buf[ply], sc = scr[ply], n = gen(list, !chk), stand = best; let legal = 0;
+    score(list, n, ply, 0, sc);
+    for (let i = 0; i < n; i++) {
+      const m = next(list, sc, i, n), to = m >> 7 & 127;
+      if (!chk) {
+        const v = VAL[bd[to] & 7] || 100, a = VAL[bd[m & 127] & 7];
+        if (!(m >> 14 & 7) && stand + v + 200 < alpha) continue;             // kazandırsa bile yetmez
+        if (v + 50 < a && attacked(to, side ^ 1)) continue;                  // korunan ucuz taşa pahalı taş
+      }
+      if (!make(m)) continue; legal++;
+      const s = -quiesce(-beta, -alpha, ply + 1, qd - 1); unmake(m);
+      if (aborted) return 0;
+      if (s > best) { best = s; if (s > alpha) { alpha = s; if (s >= beta) break; } }
+    }
+    return chk && !legal ? -MATE + ply : best;
+  }
+  function search(depth, alpha, beta, ply, nullOk) {
+    if (repeated() || (half >= 100 && !inCheck())) return 0;
+    if (alpha < -MATE + ply) alpha = -MATE + ply;                            // mat uzaklığı budaması
+    if (beta > MATE - ply - 1) beta = MATE - ply - 1;
+    if (alpha >= beta) return alpha;
+    const chk = inCheck(); if (chk) depth++;                                 // şah uzatması
+    if (depth <= 0 || ply >= MAX_PLY) return quiesce(alpha, beta, ply, 0);
+    if (tick()) return 0;
+    const ti = (h1 ^ h1 >>> 14) & TT - 1, pv = beta - alpha > 1; let ttm = 0;
+    if (tK1[ti] === h1 && tK2[ti] === h2) {
+      ttm = tM[ti];
+      if (tD[ti] >= depth && !pv && half < 80) { let s = tS[ti]; if (s > MATE_BOUND) s -= ply; else if (s < -MATE_BOUND) s += ply; if (tF[ti] === 1 || (tF[ti] === 2 && s >= beta) || (tF[ti] === 3 && s <= alpha)) return s; }
+    }
+    if (!pv && !chk && nullOk && depth >= 3 && beta < MATE_BOUND && beta > -MATE_BOUND && hasPiece() && evaluate() >= beta) {
+      uCap[sp] = 0; uCastle[sp] = castle; uEp[sp] = ep; uHalf[sp] = half; uH1[sp] = h1; uH2[sp] = h2; sp++;
+      setEp(-1); side ^= 1; h1 ^= ZT1; h2 ^= ZT2; const oh = half; half = 0;
+      const s = -search(depth - 3 - (depth > 6 ? 1 : 0), -beta, -beta + 1, ply + 1, false);
+      sp--; side ^= 1; half = oh; ep = uEp[sp]; h1 = uH1[sp]; h2 = uH2[sp];
+      if (aborted) return 0; if (s >= beta) return s > MATE_BOUND ? beta : s;
+    }
+    const list = buf[ply], sc = scr[ply], n = gen(list, false), a0 = alpha; let best = -INF, bm = 0, legal = 0;
+    score(list, n, ply, ttm, sc);
+    for (let i = 0; i < n; i++) {
+      const m = next(list, sc, i, n), to = m >> 7 & 127, quiet = !bd[to] && !(m >> 14 & 7) && m >> 17 !== EP, pc = bd[m & 127];
+      if (!make(m)) continue; legal++;
+      let s;
+      if (legal === 1) s = -search(depth - 1, -beta, -alpha, ply + 1, true);
+      else {
+        let red = quiet && depth >= 3 && legal > 3 && !chk && !inCheck() ? 1 + (legal > 10 ? 1 : 0) + (depth > 6 ? 1 : 0) : 0;
+        s = -search(depth - 1 - red, -alpha - 1, -alpha, ply + 1, true);
+        if (s > alpha && red && !aborted) s = -search(depth - 1, -alpha - 1, -alpha, ply + 1, true);
+        if (s > alpha && s < beta && !aborted) s = -search(depth - 1, -beta, -alpha, ply + 1, true);
+      }
+      unmake(m); if (aborted) return 0;
+      if (s > best) {
+        best = s; bm = m;
+        if (s > alpha) {
+          alpha = s;
+          if (s >= beta) {
+            if (quiet) { if (killer[ply * 2] !== m) { killer[ply * 2 + 1] = killer[ply * 2]; killer[ply * 2] = m; } const k = pc << 7 | to; hist[k] += depth * depth; if (hist[k] > 5e7) for (let j = 0; j < hist.length; j++) hist[j] >>= 1; }
+            break;
+          }
+        }
+      }
+    }
+    if (!legal) return chk ? -MATE + ply : 0;
+    tK1[ti] = h1; tK2[ti] = h2; tM[ti] = bm; tD[ti] = Math.min(depth, 100); tF[ti] = best >= beta ? 2 : best > a0 ? 1 : 3;
+    tS[ti] = best > MATE_BOUND ? best + ply : best < -MATE_BOUND ? best - ply : best;
+    return best;
+  }
+  const hasPiece = () => { const c = side << 3; for (let s = 0; s < 120; s++) { if (s & 0x88) { s += 7; continue; } const p = bd[s]; if (p && (p & 8) === c && (p & 7) > P && (p & 7) < K) return true; } return false; };
+
+  /**
+   * Kökten arama. margin > 0 ise en iyiye "margin" kadar yakın hamlelerin GERÇEK puanı da hesaplanır.
+   * Yarıda kalan derinliğin sonuçları kullanılmaz. Dönüş: puana göre sıralı [{from,to,promotion,score}].
+   */
+  function analyse(fen, { depth = 6, ms = 500, margin = 0, history = [] } = {}) {
+    gh1 = []; gh2 = [];
+    for (const f of history) { load(f); gh1.push(h1); gh2.push(h2); }
+    load(fen); hist.fill(0); killer.fill(0); tK1.fill(0); tK2.fill(0); tF.fill(0);
+    nodes = 0; aborted = false; deadline = Date.now() + ms;
+    const raw = new Int32Array(256), n = gen(raw, false); let moves = [];
+    for (let i = 0; i < n; i++) if (make(raw[i])) { unmake(raw[i]); moves.push(raw[i]); }
+    if (!moves.length) return { lines: [], depth: 0, nodes: 0 };
+    const sc = new Int32Array(256), tmp = Int32Array.from(moves); score(tmp, moves.length, 0, 0, sc);
+    moves = moves.map((m, i) => [m, sc[i]]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    let done = moves.map(m => ({ m, s: 0 })), reached = 0;
+    for (let d = 1; d <= depth && d < MAX_PLY; d++) {
+      // 1. derinlik bütçeden bağımsız tamamlanır; böylece her zaman hesaplanmış bir hamle vardır.
+      const limit = deadline; if (d === 1) deadline = Infinity;
+      const res = []; let best = -INF;
+      for (const m of moves) {
+        make(m);
+        const a = best === -INF ? -INF : best - margin - 1; let s;
+        if (margin || best === -INF) s = -search(d - 1, -INF, -a, 1, true);
+        else { s = -search(d - 1, -best - 1, -best, 1, true); if (s > best && !aborted) s = -search(d - 1, -INF, -best, 1, true); }
+        unmake(m); if (aborted) break;
+        res.push({ m, s }); if (s > best) best = s;
+      }
+      deadline = limit;
+      if (aborted) break;
+      res.sort((x, y) => y.s - x.s); done = res; moves = res.map(x => x.m); reached = d;
+      if (Math.abs(res[0].s) > MATE_BOUND && MATE - Math.abs(res[0].s) <= d) break; // en kısa mat bulundu
+      if (moves.length === 1 && d >= 4) break;
+    }
+    return { depth: reached, nodes, lines: done.map(({ m, s }) => ({ from: alg(m & 127), to: alg(m >> 7 & 127), promotion: m >> 14 & 7 ? CH[m >> 14 & 7] : undefined, score: s })) };
+  }
+
+  /*
+   * Seviyeler 1-20: derinlik, süre ve hata payı birlikte artar.
+   * pay (santipiyon): en iyi hamleye bu kadar yakın hamleler de oynanabilir; insan gibi küçük hatalar üretir.
+   */
+  const DEPTH = [1, 1, 2, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 8, 9, 10, 12, 14, 30];
+  const LEVELS = DEPTH.map((depth, i) => ({ depth, ms: Math.round(150 + 2350 * (i / 19) ** 1.6), margin: i >= 14 ? 0 : Math.round(140 * ((14 - i) / 14) ** 1.3) }));
+
+  function chooseMove(fen, level, history = [], rand = Math.random) {
+    const L = LEVELS[Math.max(1, Math.min(20, Math.round(level) || 1)) - 1];
+    const opening = +(fen.split(' ')[5] || 9) <= 4;          // açılışta hep aynı oyun oynanmasın
+    const margin = Math.max(L.margin, opening ? 12 : 0);
+    const { lines } = analyse(fen, { depth: L.depth, ms: L.ms, margin, history });
+    if (!lines.length) return null;
+    const top = lines[0].score;
+    if (Math.abs(top) > MATE_BOUND) return lines[0];         // mat varsa ya da kaçınılmazsa en iyisi
+    if (!margin) return lines[0];                            // pay yokken diğer puanlar kesin değil, yalnızca üst sınırdır
+    const pool = lines.filter(l => top - l.score <= margin);
+    const w = pool.map(l => Math.exp(-2 * (top - l.score) / (margin || 1)));
+    let r = rand() * w.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < pool.length; i++) if ((r -= w[i]) <= 0) return pool[i];
+    return pool[0];
+  }
+  const mateIn = s => Math.abs(s) > MATE_BOUND ? Math.sign(s) * Math.ceil((MATE - Math.abs(s)) / 2) : null;
+
+  // Test yardımcıları
+  function perft(d) { if (!d) return 1; const l = new Int32Array(256), n = gen(l, false); let c = 0; for (let i = 0; i < n; i++) if (make(l[i])) { c += perft(d - 1); unmake(l[i]); } return c; }
+  const hashOf = fen => { load(fen); return h1 + ':' + h2; };
+  const staticEval = fen => { load(fen); return evaluate(); };
+  return { analyse, chooseMove, mateIn, LEVELS, perft: (fen, d) => { load(fen); return perft(d); }, hashOf, staticEval };
+})();
+/* Motoru uygulamanın worker mesajlarına bağlar. P = pakette gömülü chess.js sınıfı. */
+function ce(fen, level, history) {
+  const c = new P(fen), legal = c.moves({ verbose: !0 });
+  if (!legal.length) return null;
+  let m = null;
+  try { m = SatEngine.chooseMove(fen, level, history || []); } catch (e) { console.warn('motor hatası', e); }
+  /* Son güvence: hamle kural sınıfının yasal listesinde olmalı. */
+  const pick = m && legal.find(l => l.from === m.from && l.to === m.to && (l.promotion || void 0) === m.promotion) || legal[0];
+  const sc = m ? m.score : 0;
+  return { from: pick.from, to: pick.to, promotion: pick.promotion || void 0, san: pick.san, score: c.turn() === 'w' ? sc : -sc };
+}
+/* Beyaz lehine + puan; mate: mata kalan hamle sayısı (beyaz mat ediyorsa +). */
+function evalWhite(fen, opt) {
+  const c = new P(fen), sg = c.turn() === 'w' ? 1 : -1;
+  if (c.isCheckmate()) return { score: -9999 * sg, mate: -sg };
+  if (c.isDraw()) return { score: 0, mate: null };
+  const l = SatEngine.analyse(fen, opt).lines[0], mate = SatEngine.mateIn(l.score);
+  return { score: mate === null ? l.score * sg : Math.sign(mate) * sg * 9999, mate: mate === null ? null : mate * sg };
+}
+function le(fen) { return evalWhite(fen, { depth: 8, ms: 160 }); }
+function ue(fens, sans) {
+  /* Uygulama başlangıç konumunu da gönderir: fens[0] hamle değil, başlangıç puanıdır. */
+  const base = fens.length > sans.length ? 1 : 0, out = [], cap = x => Math.max(-1500, Math.min(1500, x)), opt = { depth: 7, ms: 80 };
+  let prev = base ? evalWhite(fens[0], opt).score : 20;
+  for (let i = base; i < fens.length; i++) {
+    const color = fens[i].split(' ')[1] === 'b' ? 'w' : 'b', s = evalWhite(fens[i], opt).score;
+    const loss = Math.max(0, Math.round(color === 'w' ? cap(prev) - cap(s) : cap(s) - cap(prev)));
+    out.push({ moveIndex: i - base, san: sans[i - base] || '', color, evalAfter: s, cpLoss: loss, label: loss >= 260 ? 'blunder' : loss >= 120 ? 'mistake' : loss >= 60 ? 'inaccuracy' : 'good' });
+    prev = s;
+  }
+  return out;
+}
+self.onmessage=e=>{let{id:t,fen:n,level:r=7,fens:i,sans:a,kind:o,history:hs}=e.data;try{if(o===`eval`&&n){self.postMessage({id:t,kind:o,evalResult:le(n)});return}if(o===`analyze`&&i&&a){self.postMessage({id:t,kind:o,analysis:ue(i,a)});return}let e=n?ce(n,r,hs):null;self.postMessage({id:t,kind:o,result:e})}catch(e){self.postMessage({id:t,kind:o,result:null,error:String(e)})}}})();

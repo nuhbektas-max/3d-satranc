@@ -1,0 +1,88 @@
+<script>
+/* Ayar paneli. Paket yüklenmeden önce çalışır: window.__gfx değerlerini hazırlar. */
+(function(){
+  window.__STATIC_BUILD=true;
+  function get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}}
+  function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+  var tr=get('i18nextLng','tr').toLowerCase().indexOf('en')!==0;
+  function T(a,b){return tr?a:b}
+
+  // ---- Grafik kalitesi
+  var Q={high:{pr:2,shadow:2048,seg:48,sub:4,fx:1},medium:{pr:1.5,shadow:1024,seg:32,sub:3,fx:.65},low:{pr:1,shadow:512,seg:20,sub:2,fx:.4}},ORDER=['low','medium','high'];
+  var touch=matchMedia('(pointer:coarse)').matches,cores=navigator.hardwareConcurrency||4,mem=navigator.deviceMemory||4;
+  var quality=get('chess_quality','auto'),auto=get('chess_quality_auto','')||(touch?(cores<=4||mem<=3?'low':'medium'):'high');
+  if(!Q[auto])auto='medium'; if(quality!=='auto'&&!Q[quality])quality='auto';
+  var calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var gfx=window.__gfx={anim:get('chess_anim',calm?'off':'full')};
+  function applyQuality(){var q=Q[quality==='auto'?auto:quality];for(var k in q)gfx[k]=q[k];gfx.level=quality==='auto'?auto:quality;if(window.__applyGfx)window.__applyGfx()}
+  applyQuality();
+  // Otomatik: kare hızı düşük kalırsa kaliteyi bir kademe indirir (ve hatırlar)
+  var n=0,t0=0,bad=0;
+  function frame(t){
+    if(document.hidden){n=0;t0=0}else if(!t0){t0=t;n=0}else if(++n>=90){
+      var fps=n*1000/(t-t0);window.__fps=Math.round(fps);n=0;t0=t;
+      bad=fps<27?bad+1:0;
+      if(bad>=2&&quality==='auto'&&auto!=='low'){bad=0;auto=ORDER[ORDER.indexOf(auto)-1];set('chess_quality_auto',auto);applyQuality();paint()}
+    }
+    requestAnimationFrame(frame)
+  }
+  setTimeout(function(){requestAnimationFrame(frame)},5000);
+
+  // ---- Panel
+  var css=document.createElement('style');
+  css.textContent='#stylePick{position:fixed;top:68px;right:12px;z-index:40;font:600 12px/1.2 "DM Sans",system-ui,sans-serif;color:#F2ECE1;text-align:right}'+
+  '#stylePick .t{padding:9px 13px;border-radius:999px;background:rgba(20,17,14,.9);border:1px solid rgba(201,164,92,.55);color:#C9A45C;cursor:pointer;font:inherit}'+
+  '#stylePick .m{display:none;margin-top:6px;width:min(290px,calc(100vw - 24px));max-height:calc(100dvh - 190px);overflow:auto;padding:12px;border-radius:14px;background:rgba(20,17,14,.97);border:1px solid rgba(242,236,225,.14);text-align:left;box-sizing:border-box}'+
+  '#stylePick.open .m{display:block}'+
+  '#stylePick h4{margin:12px 0 6px;font:600 11px/1.2 inherit;color:#A69B8D}#stylePick h4:first-child{margin-top:0}'+
+  '#stylePick .r{display:flex;flex-wrap:wrap;gap:4px}'+
+  '#stylePick .r button{flex:1 1 auto;min-height:38px;padding:6px 10px;border-radius:8px;border:1px solid rgba(242,236,225,.12);background:#241F1B;color:#F2ECE1;font:inherit;cursor:pointer}'+
+  '#stylePick .r button.on{background:#C9A45C;border-color:#C9A45C;color:#14110E}'+
+  '#stylePick button:focus-visible{outline:2px solid #F2ECE1;outline-offset:2px}'+
+  '#stylePick .n{margin:8px 0 0;font-weight:400;font-size:11px;color:#A69B8D}'+
+  '#loadFail{position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;padding:24px;text-align:center;background:#12100E;color:#F2ECE1;font:15px/1.5 system-ui,sans-serif}#loadFail button{padding:10px 18px;border-radius:8px;border:0;background:#C9A45C;color:#14110E;font:inherit;cursor:pointer}';
+  document.head.appendChild(css);
+  var box=document.createElement('div');box.id='stylePick';document.body.appendChild(box);
+  function app(){return window.__app}
+  function groups(){
+    var s=app()&&app().state?app().state():{};
+    return[
+      ['style',T('Taş stili','Piece style'),[['classic',T('Klasik','Classic')],['character',T('Karakter','Character')]],get('chess_style','classic'),function(v){set('chess_style',v);window.__rebuildPieces&&window.__rebuildPieces()}],
+      ['anim',T('Taş alma animasyonu','Capture animation'),[['full',T('Tam','Full')],['fast',T('Hızlı','Fast')],['off',T('Kapalı','Off')]],gfx.anim,function(v){gfx.anim=v;set('chess_anim',v)}],
+      ['quality',T('Grafik kalitesi','Graphics'),[['auto',T('Otomatik','Auto')],['low',T('Düşük','Low')],['medium',T('Orta','Medium')],['high',T('Yüksek','High')]],quality,function(v){quality=v;set('chess_quality',v);applyQuality()}],
+      ['time',T('Süre (yeni oyun başlatır)','Clock (starts a new game)'),app()?app().times.map(function(e){return[e[0],e[tr?1:2]]}):[],s.time,function(v){app().setTime(v)}],
+      ['color',T('Yapay zekâya karşı yeni oyun','New game against the AI'),[['w',T('Beyaz oyna','Play white')],['b',T('Siyah oyna','Play black')]],null,function(v){app().play(v);close()}],
+      ['more',T('Diğer','More'),[['puzzles',T('Bulmacalar','Puzzles')],['lang',tr?'English':'Türkçe']],null,function(v){if(v==='puzzles'){close();app().puzzles()}else{app().language();tr=!tr}}]
+    ]
+  }
+  function close(){box.classList.remove('open');paint()}
+  function paint(){
+    var open=box.classList.contains('open'),m=box.querySelector('.m'),top=m?m.scrollTop:0;box.textContent='';
+    var t=document.createElement('button');t.type='button';t.className='t';t.textContent='\u265E '+T('Ayarlar','Settings');t.setAttribute('aria-expanded',open);
+    t.onclick=function(){box.classList.toggle('open');paint()};box.appendChild(t);
+    if(!open)return;
+    m=document.createElement('div');m.className='m';box.appendChild(m);
+    groups().forEach(function(g){
+      if(!g[2].length)return;
+      var h=document.createElement('h4');h.textContent=g[1];m.appendChild(h);
+      var r=document.createElement('div');r.className='r';m.appendChild(r);
+      g[2].forEach(function(o){var b=document.createElement('button');b.type='button';b.dataset.k=g[0]+':'+o[0];b.textContent=o[1];if(o[0]===g[3]){b.className='on';b.setAttribute('aria-pressed','true')}b.onclick=function(){g[4](o[0]);setTimeout(paint,60)};r.appendChild(b)})
+    });
+    var n=document.createElement('p');n.className='n';n.textContent=T('Çevrimiçi oyun, giriş ve sıralama sunucu gerektirir; bu sürümde yok.','Online play, sign-in and rankings need a server; not available in this version.');m.appendChild(n);
+    m.scrollTop=top
+  }
+  paint();
+  // Android geri tuşu
+  window.__back=function(){if(box.classList.contains('open')){close();return true}return!!(app()&&app().back())};
+
+  // ---- Paket hiç açılamazsa boş ekran yerine açıklama
+  var err='';window.addEventListener('error',function(e){if(!err)err=e.message||'';if(!document.getElementById('root').firstChild)setTimeout(check,1500)},true);
+  function check(){
+    if(document.getElementById('root').firstChild||document.getElementById('loadFail'))return;
+    var d=document.createElement('div');d.id='loadFail';d.innerHTML='<div></div><button type="button"></button>';
+    d.firstChild.textContent=T('Oyun açılamadı. Telefonunuzdaki "Android System WebView" veya tarayıcı eski olabilir; güncelleyip yeniden deneyin.','The game could not start. Your browser or Android System WebView may be out of date; update it and try again.')+(err?' ('+err+')':'');
+    d.lastChild.textContent=T('Yeniden dene','Try again');d.lastChild.onclick=function(){location.reload()};document.body.appendChild(d)
+  }
+  setTimeout(check,20000);
+})();
+</script>
